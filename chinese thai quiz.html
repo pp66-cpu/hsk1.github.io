@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中文-泰文 选择题游戏 (Chinese-Thai Quiz)</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', 'Noto Sans Thai', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+.game-container {
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+    max-width: 700px;
+    width: 100%;
+    overflow: hidden;
+    animation: slideUp 0.6s ease;
+}
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 30px;
+    text-align: center;
+}
+.header h1 { font-size: 28px; margin-bottom: 8px; }
+.header p { opacity: 0.9; font-size: 14px; }
+.progress-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 3px;
+    margin-top: 15px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: #ffd700;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+.content { padding: 30px; }
+.score-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding: 15px 20px;
+    background: #f8f9ff;
+    border-radius: 12px;
+}
+.score-display span {
+    font-size: 16px;
+    color: #555;
+    font-weight: 600;
+}
+.score-display .score { color: #667eea; font-size: 20px; }
+.question-card {
+    background: #f8f9ff;
+    border-radius: 16px;
+    padding: 30px;
+    text-align: center;
+    margin-bottom: 25px;
+    border: 2px solid #e8eaff;
+}
+.question-number {
+    color: #667eea;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+}
+.chinese-word {
+    font-size: 52px;
+    color: #333;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+.pinyin {
+    font-size: 22px;
+    color: #888;
+    margin-bottom: 10px;
+    font-style: italic;
+}
+.question-text {
+    font-size: 16px;
+    color: #667eea;
+    font-weight: 600;
+}
+.options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.option-btn {
+    padding: 18px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 14px;
+    background: white;
+    cursor: pointer;
+    font-size: 16px;
+    color: #333;
+    transition: all 0.3s ease;
+    text-align: center;
+    font-family: 'Segoe UI', 'Noto Sans Thai', sans-serif;
+    line-height: 1.4;
+}
+.option-btn:hover {
+    border-color: #667eea;
+    background: #f0f2ff;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102,126,234,0.15);
+}
+.option-btn.correct {
+    background: #d4edda;
+    border-color: #28a745;
+    color: #155724;
+    animation: pulse 0.5s ease;
+}
+.option-btn.wrong {
+    background: #f8d7da;
+    border-color: #dc3545;
+    color: #721c24;
+    animation: shake 0.5s ease;
+}
+.option-btn.disabled { pointer-events: none; opacity: 0.7; }
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+}
+.feedback {
+    text-align: center;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    font-size: 16px;
+    display: none;
+}
+.feedback.show { display: block; animation: fadeIn 0.3s ease; }
+.feedback.correct { background: #d4edda; color: #155724; }
+.feedback.wrong { background: #f8d7da; color: #721c24; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.next-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: none;
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+.next-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102,126,234,0.3);
+}
+.next-btn.show { display: block; animation: fadeIn 0.3s ease; }
+.start-screen, .result-screen {
+    text-align: center;
+    padding: 50px 30px;
+}
+.start-screen h2, .result-screen h2 {
+    font-size: 32px;
+    color: #333;
+    margin-bottom: 15px;
+}
+.start-screen p, .result-screen p {
+    color: #666;
+    font-size: 16px;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+.start-btn, .restart-btn {
+    padding: 18px 50px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+.start-btn:hover, .restart-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(102,126,234,0.3);
+}
+.result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin: 25px 0;
+}
+.stat-card {
+    background: #f8f9ff;
+    padding: 20px;
+    border-radius: 12px;
+}
+.stat-card .number {
+    font-size: 36px;
+    font-weight: 700;
+    color: #667eea;
+}
+.stat-card .label {
+    font-size: 14px;
+    color: #888;
+    margin-top: 5px;
+}
+.result-emoji {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+.review-list {
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 20px 0;
+    padding: 0 10px;
+}
+.review-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: #f8f9ff;
+}
+.review-item .word-info {
+    font-size: 15px;
+    color: #333;
+}
+.review-item .word-info .cn { font-weight: 700; }
+.review-item .word-info .py { color: #888; font-size: 13px; }
+.review-item .status {
+    font-size: 20px;
+}
+.timer {
+    font-size: 14px;
+    color: #888;
+    text-align: center;
+    margin-bottom: 15px;
+}
+.timer span { color: #667eea; font-weight: 700; transition: color 0.3s ease; }
+.timer.warning span { color: #dc3545; }
+
+@media (max-width: 500px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .chinese-word { font-size: 40px; }
+    .pinyin { font-size: 18px; }
+    .content { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <h1>🎮 中文-泰文 选择题游戏</h1>
+        <p>Chinese - Thai Vocabulary Quiz</p>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="content">
+        <!-- 开始画面 -->
+        <div id="startScreen" class="start-screen">
+            <div class="result-emoji">📚</div>
+            <h2>准备好了吗？</h2>
+            <p>选择正确的泰文翻译！<br>共 <strong>106</strong> 道题，每题四个选项。<br>Good luck! สู้ๆ!</p>
+            <button class="start-btn" onclick="startGame()">开始游戏 Start!</button>
+        </div>
+
+        <!-- 游戏画面 -->
+        <div id="gameScreen" style="display:none;">
+            <div class="score-display">
+                <span>题目 <span id="currentQ">1</span> / 106</span>
+                <span class="score">得分: <span id="score">0</span></span>
+            </div>
+            <div class="timer">⏱️ 剩余时间: <span id="timer">30</span> 秒</div>
+
+            <div class="question-card">
+                <div class="question-number">QUESTION <span id="qNum">1</span></div>
+                <div class="chinese-word" id="chineseWord"></div>
+                <div class="pinyin" id="pinyinWord"></div>
+                <div class="question-text">请选择正确的泰文翻译 เลือกคำแปลภาษาไทยที่ถูกต้อง</div>
+            </div>
+
+            <div class="options-grid" id="optionsGrid"></div>
+
+            <div class="feedback" id="feedback"></div>
+            <button class="next-btn" id="nextBtn" onclick="nextQuestion()">下一题 Next →</button>
+        </div>
+
+        <!-- 结果画面 -->
+        <div id="resultScreen" class="result-screen" style="display:none;">
+            <div class="result-emoji" id="resultEmoji">🎉</div>
+            <h2 id="resultTitle">游戏结束!</h2>
+            <div class="result-stats">
+                <div class="stat-card">
+                    <div class="number" id="finalScore">0</div>
+                    <div class="label">得分 Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="finalPercent">0%</div>
+                    <div class="label">正确率 Accuracy</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="correctCount">0</div>
+                    <div class="label">答对 Correct</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="timeTaken">0s</div>
+                    <div class="label">用时 Time</div>
+                </div>
+            </div>
+            <div class="review-list" id="reviewList"></div>
+            <button class="restart-btn" onclick="restartGame()">再来一次 Play Again</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const questions = [{"word": "白天", "pinyin": "báitiān", "options": ["พื้นดิน", "ตอนกลางวัน", "สนุก", "สะอาด"], "correct": 1, "correct_answer": "ตอนกลางวัน"}, {"word": "百", "pinyin": "bǎi", "options": ["ร้อย (100)", "กับ, ตาม", "เข้ามา", "พบกัน"], "correct": 0, "correct_answer": "ร้อย (100)"}, {"word": "帮忙", "pinyin": "bāngmáng", "options": ["ช่วย, ให้ความช่วยเหลือ", "ปาก / ลักษณนามของสมาชิกในครอบครัว", "คนงาน", "บ่อย"], "correct": 0, "correct_answer": "ช่วย, ให้ความช่วยเหลือ"}, {"word": "包", "pinyin": "bāo", "options": ["ไม่ต้อง", "อักษรจีน", "ซาลาเปา", "กระเป๋า, ห่อ, ถุง"], "correct": 3, "correct_answer": "กระเป๋า, ห่อ, ถุง"}, {"word": "包子", "pinyin": "bāozi", "options": ["ครั้ง", "เห็น", "ลม", "ซาลาเปา"], "correct": 3, "correct_answer": "ซาลาเปา"}, {"word": "北边", "pinyin": "běibiān", "options": ["ด้านเหนือ, ทางเหนือ", "จาก", "ถนน / ทาง", "ล้อเล่น / พูดเล่น"], "correct": 0, "correct_answer": "ด้านเหนือ, ทางเหนือ"}, {"word": "比", "pinyin": "bǐ", "options": ["เปรียบเทียบ, กว่า", "วาง, ปล่อย", "อาหาร / กับข้าว / ผัก", "ทางแยก / สี่แยก"], "correct": 0, "correct_answer": "เปรียบเทียบ, กว่า"}, {"word": "病", "pinyin": "bìng", "options": ["ป่วย, โรค", "แก่ / เก่า", "พื้นดิน", "บอก"], "correct": 0, "correct_answer": "ป่วย, โรค"}, {"word": "不用", "pinyin": "bú yòng", "options": ["กลับไปถึง", "ไม่ต้อง", "ปิด", "ช่วย, ให้ความช่วยเหลือ"], "correct": 1, "correct_answer": "ไม่ต้อง"}, {"word": "差", "pinyin": "chà", "options": ["ตอบ / คำตอบ", "ทำ / ทำงาน", "ขาด, ต่าง, ไม่ดี", "ปิด (ประตู, หน้าต่าง ฯลฯ)"], "correct": 2, "correct_answer": "ขาด, ต่าง, ไม่ดี"}, {"word": "常", "pinyin": "cháng", "options": ["หมายเลข, วันที่", "เสีย, แย่", "บ่อย", "สถานที่, บริเวณ"], "correct": 2, "correct_answer": "บ่อย"}, {"word": "常常", "pinyin": "chángcháng", "options": ["ด้านเหนือ, ทางเหนือ", "บ่อยๆ", "บอก", "แห้ง"], "correct": 1, "correct_answer": "บ่อยๆ"}, {"word": "唱", "pinyin": "chàng", "options": ["เข้าไป", "พื้นดิน", "จำไว้", "ร้อง (เพลง)"], "correct": 3, "correct_answer": "ร้อง (เพลง)"}, {"word": "唱歌", "pinyin": "chàng gē", "options": ["ร้องเพลง", "ช่วย, ให้ความช่วยเหลือ", "หนังสือเรียน", "มาถึง"], "correct": 0, "correct_answer": "ร้องเพลง"}, {"word": "车站", "pinyin": "chēzhàn", "options": ["จาก", "สถานี", "รู้สึก, คิดว่า", "เพลง"], "correct": 1, "correct_answer": "สถานี"}, {"word": "穿", "pinyin": "chuān", "options": ["อาหาร / กับข้าว / ผัก", "ประชุม", "สวมใส่", "คนงาน"], "correct": 2, "correct_answer": "สวมใส่"}, {"word": "次", "pinyin": "cì", "options": ["ขยับ, เคลื่อนไหว", "ต่างประเทศ", "ครั้ง", "สอบ / การสอบ"], "correct": 2, "correct_answer": "ครั้ง"}, {"word": "从", "pinyin": "cóng", "options": ["ชิ้น / ก้อน / หยวน / บาท", "ร้อย (100)", "จำได้ / อย่าลืม", "จาก"], "correct": 3, "correct_answer": "จาก"}, {"word": "打", "pinyin": "dǎ", "options": ["สถานี", "กับ, ตาม", "ตี, เล่น (กีฬา), ท", "บ้าน"], "correct": 2, "correct_answer": "ตี, เล่น (กีฬา), ท"}, {"word": "打球", "pinyin": "dǎ qiú", "options": ["แพง", "เล่นบอล", "จุด, โมง, นิดหน่อย", "บอก"], "correct": 1, "correct_answer": "เล่นบอล"}, {"word": "大学生", "pinyin": "dàxuéshēng", "options": ["ไม่ต้อง", "สอบ / การสอบ", "นักศึกษามหาวิทยาลัย", "ร้อง (เพลง)"], "correct": 2, "correct_answer": "นักศึกษามหาวิทยาลัย"}, {"word": "得到", "pinyin": "dédào", "options": ["ได้รับ", "เปรียบเทียบ, กว่า", "ตั๋วเครื่องบิน", "ผู้ป่วย"], "correct": 0, "correct_answer": "ได้รับ"}, {"word": "地", "pinyin": "dì", "options": ["พื้นดิน", "การเคลื่อนไหว, ท่าทาง", "มองเห็น / ได้เห็น", "เห็น"], "correct": 0, "correct_answer": "พื้นดิน"}, {"word": "地点", "pinyin": "dìdiǎn", "options": ["ลม", "ทำ / ทำงาน", "ผ่าน, เคย (ใช้กับประสบการณ์)", "สถานที่"], "correct": 3, "correct_answer": "สถานที่"}, {"word": "地方", "pinyin": "dìfang", "options": ["สถานที่, บริเวณ", "บ่อยๆ", "ถนน / ทาง", "ซาลาเปา"], "correct": 0, "correct_answer": "สถานที่, บริเวณ"}, {"word": "地上", "pinyin": "dìshang", "options": ["บนพื้น", "ลำดับที่...", "สอบ / การสอบ", "อาหาร / กับข้าว / ผัก"], "correct": 0, "correct_answer": "บนพื้น"}, {"word": "第", "pinyin": "dì", "options": ["ยัง / อีก / ยัง…อยู่", "พบกัน", "ลำดับที่...", "จำได้ / อย่าลืม"], "correct": 2, "correct_answer": "ลำดับที่..."}, {"word": "点", "pinyin": "diǎn", "options": ["ตั๋วเครื่องบิน", "ไม่ต้อง", "ทางแยก / สี่แยก", "จุด, โมง, นิดหน่อย"], "correct": 3, "correct_answer": "จุด, โมง, นิดหน่อย"}, {"word": "电影院", "pinyin": "diànyǐngyuàn", "options": ["แก่ / เก่า", "โรงภาพยนตร์", "ล้อเล่น / พูดเล่น", "มะรืนนี้"], "correct": 1, "correct_answer": "โรงภาพยนตร์"}, {"word": "东", "pinyin": "dōng", "options": ["ทิศตะวันออก", "เร็ว", "แก่ / เก่า", "ยัง / อีก / ยัง…อยู่"], "correct": 0, "correct_answer": "ทิศตะวันออก"}, {"word": "东西", "pinyin": "dōngxi", "options": ["ร้อง (เพลง)", "ระหว่างทาง / บนถนน", "กระหาย", "สิ่งของ, ของ"], "correct": 3, "correct_answer": "สิ่งของ, ของ"}, {"word": "动", "pinyin": "dòng", "options": ["ระหว่างทาง / บนถนน", "กลับไปถึง", "ขยับ, เคลื่อนไหว", "ไม่ต้อง"], "correct": 2, "correct_answer": "ขยับ, เคลื่อนไหว"}, {"word": "动作", "pinyin": "dòngzuò", "options": ["การเคลื่อนไหว, ท่าทาง", "บ่อยๆ", "ปิด (ประตู, หน้าต่าง ฯลฯ)", "จาก"], "correct": 0, "correct_answer": "การเคลื่อนไหว, ท่าทาง"}, {"word": "房子", "pinyin": "fángzi", "options": ["บ้าน", "ครั้ง", "ปิด", "ลม"], "correct": 0, "correct_answer": "บ้าน"}, {"word": "放", "pinyin": "fàng", "options": ["นาที, คะแนน, แบ่ง", "ยัง / อีก / ยัง…อยู่", "วาง, ปล่อย", "แพง"], "correct": 2, "correct_answer": "วาง, ปล่อย"}, {"word": "放假", "pinyin": "fàngjià", "options": ["ปิดเทอม, วันหยุด", "ไม่ต้อง", "สนุก", "กลับไป"], "correct": 0, "correct_answer": "ปิดเทอม, วันหยุด"}, {"word": "放学", "pinyin": "fàngxué", "options": ["เลิกเรียน", "ประชุม", "หนังสือเรียน", "ปิดเทอม, วันหยุด"], "correct": 0, "correct_answer": "เลิกเรียน"}, {"word": "飞", "pinyin": "fēi", "options": ["บทเรียน", "ชิ้น / ก้อน / หยวน / บาท", "บิน", "ปิดเทอม, วันหยุด"], "correct": 2, "correct_answer": "บิน"}, {"word": "飞机", "pinyin": "fēijī", "options": ["หนังสือเรียน", "เข้าไป", "เครื่องบิน", "คนงาน"], "correct": 2, "correct_answer": "เครื่องบิน"}, {"word": "分", "pinyin": "fēn", "options": ["ระหว่างทาง / บนถนน", "จำ / จดจำ", "นาที, คะแนน, แบ่ง", "ถนนใหญ่"], "correct": 2, "correct_answer": "นาที, คะแนน, แบ่ง"}, {"word": "风", "pinyin": "fēng", "options": ["ลม", "เสีย, แย่", "ไข่ไก่", "ผ่าน, เคย (ใช้กับประสบการณ์)"], "correct": 0, "correct_answer": "ลม"}, {"word": "干", "pinyin": "gān", "options": ["แห้ง", "เข้าไป", "งาน / ทำงาน", "ประเทศ"], "correct": 0, "correct_answer": "แห้ง"}, {"word": "干净", "pinyin": "gānjìng", "options": ["มาถึง", "หมายเลข, วันที่", "สะอาด", "เครื่องบิน"], "correct": 2, "correct_answer": "สะอาด"}, {"word": "告诉", "pinyin": "gàosu", "options": ["การเคลื่อนไหว, ท่าทาง", "ได้รับ", "งาน / ทำงาน", "บอก"], "correct": 3, "correct_answer": "บอก"}, {"word": "歌", "pinyin": "gē", "options": ["สวมใส่", "ต่างประเทศ", "เพลง", "กลับมา"], "correct": 2, "correct_answer": "เพลง"}, {"word": "跟", "pinyin": "gēn", "options": ["ลม", "ประเทศ", "สิ่งของ, ของ", "กับ, ตาม"], "correct": 3, "correct_answer": "กับ, ตาม"}, {"word": "关", "pinyin": "guān", "options": ["แห้ง", "ชิ้น / ก้อน / หยวน / บาท", "ปิด", "เสีย, แย่"], "correct": 2, "correct_answer": "ปิด"}, {"word": "关上", "pinyin": "guānshàng", "options": ["ร้องเพลง", "ปิด (ประตู, หน้าต่าง ฯลฯ)", "สถานี", "ห้อง"], "correct": 1, "correct_answer": "ปิด (ประตู, หน้าต่าง ฯลฯ)"}, {"word": "国外", "pinyin": "guówài", "options": ["กับ, ตาม", "จำไว้", "วาง, ปล่อย", "ต่างประเทศ"], "correct": 3, "correct_answer": "ต่างประเทศ"}, {"word": "过", "pinyin": "guò", "options": ["พื้นดิน", "ถนน / ทาง", "คืน, ส่งคืน", "ผ่าน, เคย (ใช้กับประสบการณ์)"], "correct": 3, "correct_answer": "ผ่าน, เคย (ใช้กับประสบการณ์)"}, {"word": "孩子", "pinyin": "háizi", "options": ["นาที, คะแนน, แบ่ง", "เด็ก", "อักษรจีน", "บ้าน"], "correct": 1, "correct_answer": "เด็ก"}, {"word": "汉字", "pinyin": "Hànzì", "options": ["บทเรียน", "ระหว่างทาง / บนถนน", "อักษรจีน", "สิ่งของ, ของ"], "correct": 2, "correct_answer": "อักษรจีน"}, {"word": "好玩儿", "pinyin": "hǎowánr", "options": ["กระหาย", "มองเห็น / ได้เห็น", "ถนน / ทาง", "สนุก"], "correct": 3, "correct_answer": "สนุก"}, {"word": "号", "pinyin": "hào", "options": ["ร้อง (เพลง)", "เครื่องบิน", "หมายเลข, วันที่", "สนุก"], "correct": 2, "correct_answer": "หมายเลข, วันที่"}, {"word": "坏", "pinyin": "huài", "options": ["อักษรจีน", "ถนนใหญ่", "เสีย, แย่", "จุด, โมง, นิดหน่อย"], "correct": 2, "correct_answer": "เสีย, แย่"}, {"word": "还", "pinyin": "huán", "options": ["จำได้ / อย่าลืม", "คืน, ส่งคืน", "บ้าน", "กระหาย"], "correct": 1, "correct_answer": "คืน, ส่งคืน"}, {"word": "回到", "pinyin": "huídào", "options": ["กลับไปถึง", "เด็ก", "ปิด", "นาที, คะแนน, แบ่ง"], "correct": 0, "correct_answer": "กลับไปถึง"}, {"word": "回来", "pinyin": "huílái", "options": ["คืน, ส่งคืน", "กลับมา", "ขาด, ต่าง, ไม่ดี", "เพลง"], "correct": 1, "correct_answer": "กลับมา"}, {"word": "回去", "pinyin": "huíqu", "options": ["กลับไป", "แม่", "ถนนใหญ่", "แห้ง"], "correct": 0, "correct_answer": "กลับไป"}, {"word": "鸡蛋", "pinyin": "jīdàn", "options": ["ลำดับที่...", "บิน", "เปรียบเทียบ, กว่า", "ไข่ไก่"], "correct": 3, "correct_answer": "ไข่ไก่"}, {"word": "记住", "pinyin": "jìzhù", "options": ["เสีย, แย่", "จำไว้", "คืน, ส่งคืน", "ชิ้น / ก้อน / หยวน / บาท"], "correct": 1, "correct_answer": "จำไว้"}, {"word": "见面", "pinyin": "jiànmiàn", "options": ["พบกัน", "ไข่ไก่", "รู้สึก, คิดว่า", "สนุก"], "correct": 0, "correct_answer": "พบกัน"}, {"word": "教", "pinyin": "jiāo", "options": ["ตั๋วเครื่องบิน", "ปิดเทอม, วันหยุด", "สอน", "ขับรถ"], "correct": 2, "correct_answer": "สอน"}, {"word": "介绍", "pinyin": "jièshào", "options": ["สถานที่, บริเวณ", "สอบ / การสอบ", "แนะนำ", "บ้าน"], "correct": 2, "correct_answer": "แนะนำ"}, {"word": "进", "pinyin": "jìn", "options": ["ครั้ง", "เข้า", "หนังสือเรียน", "สถานี"], "correct": 1, "correct_answer": "เข้า"}, {"word": "进来", "pinyin": "jìnlái", "options": ["ปิด (ประตู, หน้าต่าง ฯลฯ)", "เห็น", "ประเทศ", "เข้ามา"], "correct": 3, "correct_answer": "เข้ามา"}, {"word": "进去", "pinyin": "jìnqù", "options": ["ช่วย, ให้ความช่วยเหลือ", "กลับไปถึง", "เข้าไป", "ครั้ง"], "correct": 2, "correct_answer": "เข้าไป"}, {"word": "就", "pinyin": "jiù", "options": ["การเคลื่อนไหว, ท่าทาง", "ก็, แล้วก็, ทันที", "ปิด (ประตู, หน้าต่าง ฯลฯ)", "ประเทศ"], "correct": 1, "correct_answer": "ก็, แล้วก็, ทันที"}, {"word": "觉得", "pinyin": "juéde", "options": ["ชิ้น / ก้อน / หยวน / บาท", "รู้สึก, คิดว่า", "อักษรจีน", "คืน, ส่งคืน"], "correct": 1, "correct_answer": "รู้สึก, คิดว่า"}, {"word": "病人", "pinyin": "bìngrén", "options": ["ไข่ไก่", "แก่ / เก่า", "ผู้ป่วย", "นาที, คะแนน, แบ่ง"], "correct": 2, "correct_answer": "ผู้ป่วย"}, {"word": "菜", "pinyin": "cài", "options": ["ไปหาหมอ / รักษาโรค", "ด้านเหนือ, ทางเหนือ", "อาหาร / กับข้าว / ผัก", "ซาลาเปา"], "correct": 2, "correct_answer": "อาหาร / กับข้าว / ผัก"}, {"word": "房间", "pinyin": "fángjiān", "options": ["ห้อง", "ไปหาหมอ / รักษาโรค", "ไข่ไก่", "ทางแยก / สี่แยก"], "correct": 0, "correct_answer": "ห้อง"}, {"word": "干", "pinyin": "gàn", "options": ["ก็, แล้วก็, ทันที", "ทำ / ทำงาน", "ปิด", "ผู้ป่วย"], "correct": 1, "correct_answer": "ทำ / ทำงาน"}, {"word": "工人", "pinyin": "gōngrén", "options": ["คนงาน", "จาก", "ร้อง (เพลง)", "จำได้ / อย่าลืม"], "correct": 0, "correct_answer": "คนงาน"}, {"word": "工作", "pinyin": "gōngzuò", "options": ["จำได้ / อย่าลืม", "ก็, แล้วก็, ทันที", "ร้อง (เพลง)", "งาน / ทำงาน"], "correct": 3, "correct_answer": "งาน / ทำงาน"}, {"word": "贵", "pinyin": "guì", "options": ["ขาด, ต่าง, ไม่ดี", "จาก", "สิ่งของ, ของ", "แพง"], "correct": 3, "correct_answer": "แพง"}, {"word": "国家", "pinyin": "guójiā", "options": ["ประเทศ", "เข้ามา", "สอน", "แม่"], "correct": 0, "correct_answer": "ประเทศ"}, {"word": "还", "pinyin": "hái", "options": ["ยัง / อีก / ยัง…อยู่", "แห้ง", "ระหว่างทาง / บนถนน", "พื้นดิน"], "correct": 0, "correct_answer": "ยัง / อีก / ยัง…อยู่"}, {"word": "后天", "pinyin": "hòutiān", "options": ["แพง", "มะรืนนี้", "สถานี", "เข้า"], "correct": 1, "correct_answer": "มะรืนนี้"}, {"word": "回答", "pinyin": "huídá", "options": ["ตอบ / คำตอบ", "กลับไปถึง", "เพลง", "พบกัน"], "correct": 0, "correct_answer": "ตอบ / คำตอบ"}, {"word": "机场", "pinyin": "jīchǎng", "options": ["บนพื้น", "ห้อง", "สนามบิน", "เข้า"], "correct": 2, "correct_answer": "สนามบิน"}, {"word": "机票", "pinyin": "jīpiào", "options": ["ร้องเพลง", "จำได้ / อย่าลืม", "ตั๋วเครื่องบิน", "นักศึกษามหาวิทยาลัย"], "correct": 2, "correct_answer": "ตั๋วเครื่องบิน"}, {"word": "记", "pinyin": "jì", "options": ["บ้าน", "ซาลาเปา", "ห้อง", "จำ / จดจำ"], "correct": 3, "correct_answer": "จำ / จดจำ"}, {"word": "记得", "pinyin": "jìde", "options": ["สถานี", "บ้าน", "รู้สึก, คิดว่า", "จำได้ / อย่าลืม"], "correct": 3, "correct_answer": "จำได้ / อย่าลืม"}, {"word": "间", "pinyin": "jiān", "options": ["จำได้ / อย่าลืม", "ห้อง", "ขยับ, เคลื่อนไหว", "ขาด, ต่าง, ไม่ดี"], "correct": 1, "correct_answer": "ห้อง"}, {"word": "教学楼", "pinyin": "jiàoxué lóu", "options": ["กระหาย", "อาคารเรียน", "ด้านเหนือ, ทางเหนือ", "โรงภาพยนตร์"], "correct": 1, "correct_answer": "อาคารเรียน"}, {"word": "开车", "pinyin": "kāichē", "options": ["ขับรถ", "กระเป๋า, ห่อ, ถุง", "มาถึง", "ร้อย (100)"], "correct": 0, "correct_answer": "ขับรถ"}, {"word": "开会", "pinyin": "kāihuì", "options": ["ประชุม", "เพลง", "บนพื้น", "สนุก"], "correct": 0, "correct_answer": "ประชุม"}, {"word": "开玩笑", "pinyin": "kāi wánxiào", "options": ["คืน, ส่งคืน", "ผ่าน, เคย (ใช้กับประสบการณ์)", "สถานี", "ล้อเล่น / พูดเล่น"], "correct": 3, "correct_answer": "ล้อเล่น / พูดเล่น"}, {"word": "看病", "pinyin": "kànbìng", "options": ["จุด, โมง, นิดหน่อย", "ไปหาหมอ / รักษาโรค", "กลับไป", "ระหว่างทาง / บนถนน"], "correct": 1, "correct_answer": "ไปหาหมอ / รักษาโรค"}, {"word": "看到", "pinyin": "kàndào", "options": ["ทางแยก / สี่แยก", "มองเห็น / ได้เห็น", "บ่อยๆ", "บอก"], "correct": 1, "correct_answer": "มองเห็น / ได้เห็น"}, {"word": "看见", "pinyin": "kànjiàn", "options": ["กลับไป", "เห็น", "หนังสือเรียน", "บ้าน"], "correct": 1, "correct_answer": "เห็น"}, {"word": "考试", "pinyin": "kǎoshì", "options": ["เด็ก", "ห้อง", "สอบ / การสอบ", "บ่อยๆ"], "correct": 2, "correct_answer": "สอบ / การสอบ"}, {"word": "渴", "pinyin": "kě", "options": ["ไข่ไก่", "หนังสือเรียน", "กระหาย", "จำ / จดจำ"], "correct": 2, "correct_answer": "กระหาย"}, {"word": "课本", "pinyin": "kèběn", "options": ["ก็, แล้วก็, ทันที", "ตี, เล่น (กีฬา), ท", "หนังสือเรียน", "ทิศตะวันออก"], "correct": 2, "correct_answer": "หนังสือเรียน"}, {"word": "课文", "pinyin": "kèwén", "options": ["บทเรียน", "สิ่งของ, ของ", "เพลง", "บอก"], "correct": 0, "correct_answer": "บทเรียน"}, {"word": "口", "pinyin": "kǒu", "options": ["สถานี", "เร็ว", "ปาก / ลักษณนามของสมาชิกในครอบครัว", "ป่วย, โรค"], "correct": 2, "correct_answer": "ปาก / ลักษณนามของสมาชิกในครอบครัว"}, {"word": "块", "pinyin": "kuài", "options": ["ชิ้น / ก้อน / หยวน / บาท", "แก่ / เก่า", "บทเรียน", "ตอนกลางวัน"], "correct": 0, "correct_answer": "ชิ้น / ก้อน / หยวน / บาท"}, {"word": "快", "pinyin": "kuài", "options": ["ลม", "ชิ้น / ก้อน / หยวน / บาท", "เร็ว", "กลับไปถึง"], "correct": 2, "correct_answer": "เร็ว"}, {"word": "来到", "pinyin": "láidào", "options": ["ห้อง", "บ้าน", "พื้นดิน", "มาถึง"], "correct": 3, "correct_answer": "มาถึง"}, {"word": "老", "pinyin": "lǎo", "options": ["ยัง / อีก / ยัง…อยู่", "ปิด", "ขาด, ต่าง, ไม่ดี", "แก่ / เก่า"], "correct": 3, "correct_answer": "แก่ / เก่า"}, {"word": "路", "pinyin": "lù", "options": ["ถนน / ทาง", "ลม", "กระหาย", "ได้รับ"], "correct": 0, "correct_answer": "ถนน / ทาง"}, {"word": "路口", "pinyin": "lùkǒu", "options": ["วาง, ปล่อย", "ทิศตะวันออก", "มาถึง", "ทางแยก / สี่แยก"], "correct": 3, "correct_answer": "ทางแยก / สี่แยก"}, {"word": "路上", "pinyin": "lùshàng", "options": ["สอบ / การสอบ", "ระหว่างทาง / บนถนน", "ห้อง", "ตั๋วเครื่องบิน"], "correct": 1, "correct_answer": "ระหว่างทาง / บนถนน"}, {"word": "妈妈", "pinyin": "māma", "options": ["ห้อง", "แม่", "เสีย, แย่", "เห็น"], "correct": 1, "correct_answer": "แม่"}, {"word": "马路", "pinyin": "mǎlù", "options": ["งาน / ทำงาน", "ถนนใหญ่", "แก่ / เก่า", "ตั๋วเครื่องบิน"], "correct": 1, "correct_answer": "ถนนใหญ่"}];
+
+const QUESTION_TIME = 30; // 每题作答时间（秒）
+
+let currentIndex = 0;
+let score = 0;
+let gameStartTime;
+let questionTimerInterval;
+let timeLeft = QUESTION_TIME;
+let answered = false;
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function startGame() {
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+    shuffleArray(questions); // 每次开始游戏时题目顺序都随机打乱
+    currentIndex = 0;
+    score = 0;
+    gameStartTime = Date.now();
+    showQuestion();
+}
+
+function startQuestionTimer() {
+    clearInterval(questionTimerInterval);
+    timeLeft = QUESTION_TIME;
+    updateTimerDisplay();
+    questionTimerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+            clearInterval(questionTimerInterval);
+            timeUp();
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const timerEl = document.getElementById('timer');
+    const timerBox = document.querySelector('.timer');
+    timerEl.textContent = timeLeft;
+    if (timeLeft <= 10) {
+        timerBox.classList.add('warning');
+    } else {
+        timerBox.classList.remove('warning');
+    }
+}
+
+function timeUp() {
+    if (answered) return;
+    answered = true;
+
+    const q = questions[currentIndex];
+    const btns = document.querySelectorAll('.option-btn');
+    const labels = ['A', 'B', 'C', 'D'];
+
+    btns.forEach((btn, idx) => {
+        btn.classList.add('disabled');
+        if (idx === q.correct) {
+            btn.classList.add('correct');
+        }
+    });
+
+    const feedback = document.getElementById('feedback');
+    feedback.className = 'feedback wrong show';
+    feedback.innerHTML = '⏰ 时间到!<br><small>正确答案是: ' + labels[q.correct] + '. ' + q.correct_answer + '</small>';
+
+    document.getElementById('nextBtn').className = 'next-btn show';
+}
+
+function showQuestion() {
+    answered = false;
+    const q = questions[currentIndex];
+    document.getElementById('currentQ').textContent = currentIndex + 1;
+    document.getElementById('qNum').textContent = currentIndex + 1;
+    document.getElementById('chineseWord').textContent = q.word;
+    document.getElementById('pinyinWord').textContent = q.pinyin;
+    document.getElementById('score').textContent = score;
+
+    const progress = ((currentIndex) / questions.length) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+
+    const grid = document.getElementById('optionsGrid');
+    grid.innerHTML = '';
+    const labels = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = '<strong>' + labels[idx] + '.</strong> ' + opt;
+        btn.onclick = () => selectAnswer(idx);
+        grid.appendChild(btn);
+    });
+
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('feedback').style.display = 'none';
+    document.getElementById('nextBtn').className = 'next-btn';
+
+    startQuestionTimer();
+}
+
+function selectAnswer(selectedIndex) {
+    if (answered) return;
+    answered = true;
+    clearInterval(questionTimerInterval);
+
+    const q = questions[currentIndex];
+    const btns = document.querySelectorAll('.option-btn');
+    const labels = ['A', 'B', 'C', 'D'];
+
+    btns.forEach((btn, idx) => {
+        btn.classList.add('disabled');
+        if (idx === q.correct) {
+            btn.classList.add('correct');
+        } else if (idx === selectedIndex && idx !== q.correct) {
+            btn.classList.add('wrong');
+        }
+    });
+
+    const feedback = document.getElementById('feedback');
+    if (selectedIndex === q.correct) {
+        score += 10;
+        feedback.className = 'feedback correct show';
+        feedback.innerHTML = '✅ 正确! 太棒了!<br><small>"' + q.word + '" = ' + q.correct_answer + '</small>';
+    } else {
+        feedback.className = 'feedback wrong show';
+        feedback.innerHTML = '❌ 不对哦!<br><small>正确答案是: ' + labels[q.correct] + '. ' + q.correct_answer + '</small>';
+    }
+
+    document.getElementById('score').textContent = score;
+    document.getElementById('nextBtn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+    currentIndex++;
+    if (currentIndex >= questions.length) {
+        endGame();
+    } else {
+        showQuestion();
+    }
+}
+
+function endGame() {
+    clearInterval(questionTimerInterval);
+    document.getElementById('gameScreen').style.display = 'none';
+    document.getElementById('resultScreen').style.display = 'block';
+    document.getElementById('progressFill').style.width = '100%';
+
+    const totalTime = Math.floor((Date.now() - gameStartTime) / 1000);
+    const correct = Math.floor(score / 10);
+    const percent = Math.round((correct / questions.length) * 100);
+
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('finalPercent').textContent = percent + '%';
+    document.getElementById('correctCount').textContent = correct + '/' + questions.length;
+    document.getElementById('timeTaken').textContent = totalTime + 's';
+
+    let emoji, title;
+    if (percent >= 90) { emoji = '🏆'; title = '太厉害了! Excellent!'; }
+    else if (percent >= 70) { emoji = '👍'; title = '做得不错! Good job!'; }
+    else if (percent >= 50) { emoji = '💪'; title = '继续加油! Keep going!'; }
+    else { emoji = '📖'; title = '多复习一下! Keep studying!'; }
+    document.getElementById('resultEmoji').textContent = emoji;
+    document.getElementById('resultTitle').textContent = title;
+
+    const reviewList = document.getElementById('reviewList');
+    reviewList.innerHTML = '<h3 style="text-align:center; margin-bottom:15px; color:#667eea;">📋 复习清单 Review</h3>';
+    questions.forEach((q, i) => {
+        const item = document.createElement('div');
+        item.className = 'review-item';
+        item.innerHTML = '<div class="word-info"><span class="cn">' + q.word + '</span> <span class="py">' + q.pinyin + '</span> → ' + q.correct_answer + '</div>';
+        reviewList.appendChild(item);
+    });
+}
+
+function restartGame() {
+    document.getElementById('resultScreen').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'block';
+    document.getElementById('progressFill').style.width = '0%';
+}
+</script>
+</body>
+</html>
